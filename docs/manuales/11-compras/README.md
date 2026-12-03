@@ -25,7 +25,8 @@ En el menú superior haz clic en **Administración** y elige **Compras**.
 2. **Lista de compras:** folio interno, folio del proveedor, proveedor, fecha, total y estado (*Terminada* o *En proceso*).
 3. **Agregar:** registra una factura nueva.
 4. **Actualizar:** retoma una factura *En proceso*.
-5. **Descartar pendiente:** borra una factura *En proceso* que ya no se va a capturar.
+5. **Editar datos:** corrige proveedor, folio, fecha, origen o descripción de una compra ya registrada.
+6. **Descartar pendiente:** borra una factura *En proceso* que ya no se va a capturar.
 
 ## Registrar una factura
 
@@ -35,7 +36,7 @@ Pulsa **Agregar** y llena el encabezado:
 
 ![Encabezado de la factura](img/04_encabezado.png)
 
-1. **Proveedor:** elígelo de la lista.
+1. **Proveedor:** elígelo de la lista. Es **obligatorio**: sin proveedor no se puede continuar.
 2. **+ Nuevo:** registra un proveedor que todavía no está en la lista.
 3. **RFC** del proveedor (se muestra solo).
 4. **Folio / Nº remisión:** el número que trae la factura o nota. Si ese folio ya se registró para el mismo proveedor, el sistema avisa para evitar capturarla dos veces.
@@ -109,6 +110,14 @@ Para continuarla, selecciónala en la lista y pulsa **Actualizar**. Se abre con 
 
 Termínala y pulsa **Guardar factura**.
 
+## Corregir los datos de una compra
+
+Si una compra quedó con el proveedor equivocado o **sin proveedor** (en la lista aparece como *(sin proveedor)*), selecciónala y pulsa **Editar datos**. Se abre el mismo encabezado con los datos actuales: elige el proveedor, corrige lo que haga falta y pulsa **Guardar cambios**.
+
+Corregir los datos **no cambia el inventario** ni los productos de la compra. Si el folio ya está registrado en otra compra del mismo proveedor, el sistema no deja guardarlo.
+
+Si retomas una factura *En proceso* que no tiene proveedor, al pulsar **Guardar factura** el sistema te pide elegirlo.
+
 ## Descartar una factura pendiente
 
 Selecciona la factura **En proceso**, pulsa **Descartar pendiente** y confirma con **Sí**. Solo se pueden descartar facturas en proceso; las compras terminadas no se borran desde aquí.
@@ -124,6 +133,7 @@ Selecciona la factura **En proceso**, pulsa **Descartar pendiente** y confirma c
 | *Cantidad × factor = … no es un número entero de unidades de venta.* | Revisa el factor o la cantidad. |
 | *Capture el precio menudeo y el precio mayoreo del producto nuevo.* | Los productos nuevos necesitan precios de venta. |
 | *Ese código de barras ya está en otro producto.* | Usa el código correcto o busca el producto existente. |
+| *Seleccione el proveedor de la factura.* | Elige el proveedor o regístralo con **+ Nuevo**. |
 | *Agregue al menos un producto antes de guardar.* | La factura debe tener al menos un renglón. |
 | *Escriba el Total en factura para poder guardar (es obligatorio).* | Copia el total de la factura en papel. |
 

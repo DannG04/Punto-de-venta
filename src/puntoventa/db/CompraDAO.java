@@ -99,6 +99,10 @@ public class CompraDAO extends BaseDAO {
         // cab: [0]id_empleado [1]descripcion [2]folio [3]fecha(yyyy-MM-dd o "") [4]origen
         // idBorradorAEliminar: si > 0, borra ese borrador dentro de la MISMA transacción
         //                       (terminar el borrador = crear la compra real y eliminarlo, todo o nada)
+        if (idProveedor <= 0) {
+            Mise.JOption("La compra debe tener un proveedor.", "Falta el proveedor", javax.swing.JOptionPane.WARNING_MESSAGE);
+            return null;
+        }
         Connection conexion = null;
         try {
             conexion = conectar();
@@ -112,7 +116,7 @@ public class CompraDAO extends BaseDAO {
                 pstm.setString(1, cab[0]);
                 pstm.setString(2, cab[1]);
                 pstm.setObject(3, total, Types.NUMERIC);
-                if (idProveedor > 0) pstm.setInt(4, idProveedor); else pstm.setNull(4, Types.INTEGER);
+                pstm.setInt(4, idProveedor);
                 pstm.setString(5, cab[2].isEmpty() ? null : cab[2]);
                 pstm.setString(6, cab[3].isEmpty() ? null : cab[3]);
                 pstm.setString(7, cab[4].isEmpty() ? null : cab[4]);
@@ -347,14 +351,96 @@ public class CompraDAO extends BaseDAO {
         }
     }
 
+    // Encabezado de una compra terminada para editarlo.
+    // [0]id_proveedor(0 si no tiene) [1]folio [2]fecha(yyyy-MM-dd o "") [3]origen [4]descripcion [5]nombre del proveedor
+    public String[] obtenerCabeceraCompra(String idCompra) {
+        String[] cab = null;
+        String sql = "SELECT COALESCE(c.id_proveedor,0) idp, COALESCE(c.folio_proveedor,'') folio, "
+                   + "COALESCE(to_char(c.fecha_factura,'YYYY-MM-DD'),'') fecha, COALESCE(c.origen,'') origen, "
+                   + "COALESCE(c.descripcion,'') descripcion, COALESCE(pr.nombre,'') prov "
+                   + "FROM compras c LEFT JOIN proveedor pr ON pr.id_proveedor = c.id_proveedor WHERE c.id_compra = ?;";
+        try (Connection conexion = conectar()) {
+            PreparedStatement pstm = conexion.prepareStatement(sql);
+            pstm.setString(1, idCompra);
+            ResultSet rs = pstm.executeQuery();
+            if (rs.next()) {
+                cab = new String[]{ rs.getString("idp"), rs.getString("folio"), rs.getString("fecha"),
+                    rs.getString("origen"), rs.getString("descripcion"), rs.getString("prov") };
+            }
+        } catch (SQLException e) {
+            GestorErrores.manejar(e);
+        }
+        return cab;
+    }
+
+    // Corrige los datos de la factura (proveedor, folio, fecha, origen, descripción) de una compra terminada.
+    // No toca renglones, inventario ni kardex. El proveedor es obligatorio.
+    public boolean actualizarCabeceraCompra(String idCompra, int idProveedor, String folio,
+            String fechaSql, String origen, String descripcion) {
+        if (idProveedor <= 0) {
+            Mise.JOption("La compra debe tener un proveedor.", "Falta el proveedor", javax.swing.JOptionPane.WARNING_MESSAGE);
+            return false;
+        }
+        String sql = "UPDATE compras SET id_proveedor=?, folio_proveedor=?, fecha_factura=?::date, origen=?, descripcion=? "
+                   + "WHERE id_compra=?;";
+        try (Connection conexion = conectar()) {
+            PreparedStatement pstm = conexion.prepareStatement(sql);
+            pstm.setInt(1, idProveedor);
+            pstm.setString(2, vacioANulo(folio));
+            pstm.setString(3, vacioANulo(fechaSql));
+            pstm.setString(4, vacioANulo(origen));
+            pstm.setString(5, descripcion == null ? "" : descripcion);
+            pstm.setString(6, idCompra);
+            return pstm.executeUpdate() == 1;
+        } catch (SQLException e) {
+            GestorErrores.manejar(e);
+            return false;
+        }
+    }
+
+    // Corrige los datos de la factura de un borrador ('En proceso') sin tocar sus renglones.
+    public boolean actualizarCabeceraBorrador(int idBorrador, int idProveedor, String folio,
+            String fechaSql, String origen, String descripcion) {
+        if (idProveedor <= 0) {
+            Mise.JOption("La compra debe tener un proveedor.", "Falta el proveedor", javax.swing.JOptionPane.WARNING_MESSAGE);
+            return false;
+        }
+        String sql = "UPDATE compra_borrador SET id_proveedor=?, folio_proveedor=?, fecha_factura=?::date, origen=?, "
+                   + "descripcion=?, fecha_modificacion=now() WHERE id_borrador=?;";
+        try (Connection conexion = conectar()) {
+            PreparedStatement pstm = conexion.prepareStatement(sql);
+            pstm.setInt(1, idProveedor);
+            pstm.setString(2, vacioANulo(folio));
+            pstm.setString(3, vacioANulo(fechaSql));
+            pstm.setString(4, vacioANulo(origen));
+            pstm.setString(5, vacioANulo(descripcion));
+            pstm.setInt(6, idBorrador);
+            return pstm.executeUpdate() == 1;
+        } catch (SQLException e) {
+            GestorErrores.manejar(e);
+            return false;
+        }
+    }
+
+    private static String vacioANulo(String s) {
+        return (s == null || s.trim().isEmpty()) ? null : s.trim();
+    }
+
     public boolean folioYaRegistrado(int idProveedor, String folio) {//Función para verificar si un folio de proveedor ya fue registrado
+        return folioYaRegistrado(idProveedor, folio, null);
+    }
+
+    // Igual que el anterior, pero ignora la compra idCompraExcluir (para editar el encabezado de esa misma compra).
+    public boolean folioYaRegistrado(int idProveedor, String folio, String idCompraExcluir) {
         if (idProveedor <= 0 || folio == null || folio.trim().isEmpty()) return false;
-        String sql = "SELECT 1 FROM compras WHERE id_proveedor = ? AND folio_proveedor = ? LIMIT 1;";
+        String sql = "SELECT 1 FROM compras WHERE id_proveedor = ? AND folio_proveedor = ? "
+                   + "AND id_compra IS DISTINCT FROM ? LIMIT 1;";
         boolean existe = false;
         try (Connection conexion = conectar()) {
             PreparedStatement pstm = conexion.prepareStatement(sql);
             pstm.setInt(1, idProveedor);
             pstm.setString(2, folio.trim());
+            pstm.setString(3, idCompraExcluir);
             ResultSet rs = pstm.executeQuery();
             existe = rs.next();
         } catch (SQLException e) {
@@ -382,14 +468,14 @@ public class CompraDAO extends BaseDAO {
     public ResultSet obtenerComprasYBorradores() {//Borradores (En proceso) arriba y compras (Terminada) debajo
         return consultarONulo(
             "SELECT id, folio, prov, fecha, total, estado FROM ("
-          + "  SELECT b.id_borrador::varchar AS id, COALESCE(b.folio_proveedor,'') AS folio, COALESCE(pr.nombre,'') AS prov, "
+          + "  SELECT b.id_borrador::varchar AS id, COALESCE(b.folio_proveedor,'') AS folio, COALESCE(pr.nombre,'(sin proveedor)') AS prov, "
           + "         b.fecha_creacion::date AS fecha, "
           + "         COALESCE(b.total_factura,(SELECT COALESCE(SUM(precio_compra*cantidad),0) "
           + "             FROM compra_borrador_producto bp WHERE bp.id_borrador=b.id_borrador)) AS total, "
           + "         'En proceso' AS estado, 0 AS orden "
           + "    FROM compra_borrador b LEFT JOIN proveedor pr ON pr.id_proveedor=b.id_proveedor "
           + "  UNION ALL "
-          + "  SELECT c.id_compra::varchar, COALESCE(c.folio_proveedor,''), COALESCE(pr.nombre,''), "
+          + "  SELECT c.id_compra::varchar, COALESCE(c.folio_proveedor,''), COALESCE(pr.nombre,'(sin proveedor)'), "
           + "         c.fecha_compra::date, c.monto, 'Terminada', 1 "
           + "    FROM compras c LEFT JOIN proveedor pr ON pr.id_proveedor=c.id_proveedor "
           + ") t ORDER BY orden, id DESC");
