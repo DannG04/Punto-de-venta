@@ -51,7 +51,7 @@ public class ComprasCotizacionesPruebaBD {
         // CU-COM-03 transacción: si un renglón falla no queda nada (ni producto nuevo ni stock)
         String nuevo2 = "TCOMNUEVO" + siguiente();
         int compras = entero("SELECT count(*) FROM compras");
-        err = error(() -> c.guardarFacturaCompleta(new String[]{ADMIN, "falla", "", "", ""}, 0,
+        err = error(() -> c.guardarFacturaCompleta(new String[]{ADMIN, "falla", "", "", ""}, idProv,
                 List.of(renglon(existente, false, "3", "8", "1"), renglon(nuevo2, true, "1", "5", "1"), renglon("NOEXISTE_X", false, "1", "5", "1")),
                 0, 0, 0, 0));
         check(err != null, "CU-COM-03 renglón con producto inexistente da error");
@@ -87,6 +87,35 @@ public class ComprasCotizacionesPruebaBD {
         check(num("SELECT monto FROM compras WHERE id_compra=?", idC2) == 0.0, "CU-COM-06 totales recalculados");
         check(entero("SELECT count(*) FROM kardex WHERE id_producto=? AND tipo_movimiento='Venta'", existente) == 0,
                 "CU-COM-06 quitar un renglón de compra deja en el kardex una 'Venta' que no existió");
+
+        // CU-COM-08 el proveedor es obligatorio: sin él no se guarda nada
+        compras = entero("SELECT count(*) FROM compras");
+        err = error(() -> c.guardarFacturaCompleta(new String[]{ADMIN, "sin prov", "", "", ""}, 0,
+                List.of(renglon(existente, false, "1", "8", "1")), 8, 0, 8, 0));
+        check(err != null && entero("SELECT count(*) FROM compras") == compras && stock(existente) == 15,
+                "CU-COM-08 compra sin proveedor rechazada sin mover stock: " + stock(existente));
+
+        // CU-COM-09 una compra antigua sin proveedor se corrige editando su encabezado (sin tocar inventario)
+        String idSinProv = c.guardarFacturaCompleta(new String[]{ADMIN, "Vieja", "", "", ""}, idProv,
+                List.of(renglon(existente, false, "1", "8", "1")), 8, 0, 8, 0);
+        exec("UPDATE compras SET id_proveedor=NULL WHERE id_compra=?", idSinProv);   // como quedó la del cliente
+        check("0".equals(c.obtenerCabeceraCompra(idSinProv)[0]), "CU-COM-09 la compra quedó sin proveedor");
+        int stockAntes = stock(existente);
+        check(error(() -> c.actualizarCabeceraCompra(idSinProv, 0, "", "", "", "")) != null,
+                "CU-COM-09 no se puede dejar sin proveedor al editar");
+        check(c.folioYaRegistrado(idProv, folio, idSinProv), "CU-COM-09 folio de otra compra sigue detectado");
+        check(c.actualizarCabeceraCompra(idSinProv, idProv, "V-" + siguiente(), "2026-11-15", "Central", "Corregida"),
+                "CU-COM-09 asignar proveedor");
+        String[] cabE = c.obtenerCabeceraCompra(idSinProv);
+        check(String.valueOf(idProv).equals(cabE[0]) && "2026-11-15".equals(cabE[2]) && "Corregida".equals(cabE[4]),
+                "CU-COM-09 encabezado actualizado: " + String.join("|", cabE));
+        check(!c.folioYaRegistrado(idProv, cabE[1], idSinProv), "CU-COM-09 su propio folio no cuenta como duplicado");
+        check(stock(existente) == stockAntes, "CU-COM-09 editar el encabezado no mueve inventario");
+        Integer idB4 = c.guardarBorrador(new String[]{ADMIN, "", "", "", ""}, 0, "", rb, 0);
+        check(c.actualizarCabeceraBorrador(idB4, idProv, "BB-1", "", "", "")
+                && String.valueOf(idProv).equals(c.obtenerCabeceraBorrador(idB4)[0])
+                && c.obtenerRenglonesBorrador(idB4).size() == 1, "CU-COM-09 borrador: asignar proveedor conserva renglones");
+        c.eliminarBorrador(idB4);
 
         // CU-COM-07 proveedor: alta, edición, baja
         check(idProv != null && idProv > 0, "CU-COM-07 alta proveedor");

@@ -37,3 +37,22 @@ logs/
 # Artefactos de tiempo de ejecución (logo de empresa y plantillas generadas)
 /logo.png
 /impresionVenta.txt
+
+# Manuales: los PDF y el ZIP se generan con docs/manuales/generar_pdf.py
+*.pdf
+*.zip
+*.png
+
+# Python (script generador de PDF)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Temporales de editores y del sistema
+*~
+*.swp
+*.bak
+*.tmp
+.~lock.*#
+desktop.ini
