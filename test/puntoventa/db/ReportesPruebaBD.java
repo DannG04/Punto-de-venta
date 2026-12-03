@@ -38,7 +38,8 @@ public class ReportesPruebaBD {
         d.insertarProdDevolucion(new String[]{dev, venta, p, "2"}, false);
         RenglonCompra r = ComprasCotizacionesPruebaBD.renglon(p, false, "5", "10", "1");
         r.llevaIva = false;
-        new CompraDAO().guardarFacturaCompleta(new String[]{ADMIN, "Reporte", "", "", ""}, 0, List.of(r), 50, 0, 50, 0);
+        Integer idProv = new ProveedorDAO().insertarProveedor("Proveedor Reporte " + siguiente(), "5511112222", "", "", "");
+        new CompraDAO().guardarFacturaCompleta(new String[]{ADMIN, "Reporte", "", "", ""}, idProv, List.of(r), 50, 0, 50, 0);
         new GastoDAO().insertarGasto(new String[]{ADMIN, "Gasto reporte", "30"});
         new GananciaDAO().insertarOtraGanancia(new String[]{"Ganancia reporte", "10"});
 

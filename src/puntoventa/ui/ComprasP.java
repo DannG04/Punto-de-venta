@@ -41,6 +41,11 @@ public class ComprasP extends javax.swing.JPanel {
     private javax.swing.JButton dejarPendienteBtn;
     // botón "Descartar pendiente" (panel lateral; elimina un borrador 'En proceso')
     private javax.swing.JButton descartarPendienteBtn;
+    // botón "Editar datos" (panel lateral; corrige proveedor/folio/fecha/origen de una compra o borrador)
+    private javax.swing.JButton editarDatosBtn;
+    // Si no es null, el diálogo de encabezado está editando esa compra (o borrador) en lugar de crear una nueva
+    private String idCabeceraEditar = null;
+    private boolean cabeceraEsBorrador = false;
     // selector de fecha de factura: botón que muestra la fecha y abre el CalendarioPanel
     // (mismo componente que usa el reporte diario). Reemplaza al campo de texto generado.
     private javax.swing.JButton fechaFactBtn;
@@ -73,7 +78,129 @@ public class ComprasP extends javax.swing.JPanel {
         agregarBotonesInfo();
         construirBotonDejarPendiente();
         construirBotonDescartarPendiente();
+        construirBotonEditarDatos();
         construirSelectorFecha();
+    }
+
+    private void construirBotonEditarDatos() {
+        editarDatosBtn = new javax.swing.JButton("Editar datos");
+        editarDatosBtn.setFont(new java.awt.Font("Noto Serif", 1, 18));
+        editarDatosBtn.setBackground(new java.awt.Color(255, 221, 148));
+        editarDatosBtn.setIcon(SvgIcon.load("/icons/edit.svg", SvgIcon.MEDIUM));
+        editarDatosBtn.setToolTipText("Corrige proveedor, folio, fecha, origen y descripción de la compra seleccionada. No afecta inventario.");
+        java.awt.GridBagConstraints gbc = new java.awt.GridBagConstraints();
+        gbc.gridx = 0;
+        gbc.gridy = 3;
+        gbc.gridwidth = 2;
+        gbc.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gbc.insets = new java.awt.Insets(10, 30, 10, 30);
+        editarDatosBtn.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                editarDatosActionPerformed(evt);
+            }
+        });
+        jPanel3.add(editarDatosBtn, gbc);
+        jPanel3.revalidate();
+    }
+
+    private void editarDatosActionPerformed(java.awt.event.ActionEvent evt) {
+        if (capturaEnProceso()) return;
+        int row = tablaCompras.getSelectedRow();
+        if (row == -1) {
+            Mise.JOption("Seleccione la compra cuyos datos desea editar.", "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        String id = "" + tablaCompras.getValueAt(row, 0);
+        boolean esBorrador = "En proceso".equals("" + tablaCompras.getValueAt(row, 5));
+        // cab: [0]id_proveedor [1]folio [2]fecha [3]origen [4]descripcion
+        String[] cab = esBorrador ? conect.obtenerCabeceraBorrador(Integer.parseInt(id))
+                                  : conect.obtenerCabeceraCompra(id);
+        if (cab == null) {
+            Mise.JOption("No se pudieron cargar los datos de la compra.", "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        idCabeceraEditar = id;
+        cabeceraEsBorrador = esBorrador;
+
+        cargarProveedores();
+        int idProv = Integer.parseInt(cab[0]);
+        int idx = proveedorIds.indexOf(idProv);
+        if (idProv > 0 && idx < 0) {
+            // El proveedor actual está dado de baja: se muestra para no perderlo al guardar.
+            String nombre = esBorrador ? ("" + tablaCompras.getValueAt(row, 2)) : cab[5];
+            proveedorIds.add(idProv);
+            proveedorCombo.addItem(nombre + " (inactivo)");
+            idx = proveedorIds.size() - 1;
+        }
+        proveedorCombo.setSelectedIndex(idx >= 0 ? idx + 1 : 0);
+        folioF.setText(cab[1]);
+        origenF.setText(cab[3]);
+        rasF.setText(cab[4]);
+        fechaFacturaSel = cab[2].isEmpty() ? null : java.time.LocalDate.parse(cab[2]);
+        actualizarTextoFechaBtn();
+
+        comDialog.setTitle("Editar datos de la compra " + id);
+        hechoB1.setText("Guardar cambios");
+        comDialog.setVisible(true);
+        // El diálogo es modal: al cerrarse (guardado o cancelado) vuelve al modo "nueva compra".
+        idCabeceraEditar = null;
+        cabeceraEsBorrador = false;
+        comDialog.setTitle("Compras");
+        hechoB1.setText("Continuar");
+    }
+
+    private int proveedorSeleccionado() {
+        int idx = proveedorCombo.getSelectedIndex();
+        return (idx > 0 && idx <= proveedorIds.size()) ? proveedorIds.get(idx - 1) : -1;
+    }
+
+    private void guardarCambiosCabecera(int idProv, String folio, String fechaSql) {
+        boolean ok;
+        if (cabeceraEsBorrador) {
+            ok = conect.actualizarCabeceraBorrador(Integer.parseInt(idCabeceraEditar), idProv, folio, fechaSql,
+                    origenF.getText().trim(), rasF.getText().trim());
+        } else {
+            if (!folio.isEmpty() && conect.folioYaRegistrado(idProv, folio, idCabeceraEditar)) {
+                Mise.JOption("Ya existe otra compra con el folio " + folio + " para este proveedor.\nCorrija el folio o el proveedor.",
+                    "Folio duplicado", javax.swing.JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            ok = conect.actualizarCabeceraCompra(idCabeceraEditar, idProv, folio, fechaSql,
+                    origenF.getText().trim(), rasF.getText().trim());
+        }
+        if (!ok) return;
+        comDialog.setVisible(false);
+        mostrarTablaCom();
+        Mise.JOption("Los datos de la compra se actualizaron.", "Guardado", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    // Pide el proveedor cuando se termina un borrador antiguo que se guardó sin él. Devuelve -1 si se cancela.
+    private int pedirProveedor() {
+        java.util.ArrayList<Integer> ids = new java.util.ArrayList<>();
+        javax.swing.JComboBox<String> combo = new javax.swing.JComboBox<>();
+        combo.setFont(new java.awt.Font("Noto Serif", 0, 18));
+        java.sql.ResultSet rs = conect.obtenerProveedores();
+        if (rs != null) {
+            try {
+                while (rs.next()) {
+                    ids.add(rs.getInt("id_proveedor"));
+                    combo.addItem(rs.getString("nombre"));
+                }
+            } catch (java.sql.SQLException e) {
+                GestorErrores.registrar(e);
+            }
+        }
+        if (ids.isEmpty()) {
+            Mise.JOption("No hay proveedores activos. Registre uno en la sección Proveedores.", "Falta el proveedor", javax.swing.JOptionPane.WARNING_MESSAGE);
+            return -1;
+        }
+        javax.swing.JPanel panel = new javax.swing.JPanel(new java.awt.BorderLayout(0, 8));
+        panel.add(new javax.swing.JLabel("Esta factura no tiene proveedor. Seleccione uno para poder guardarla:"), java.awt.BorderLayout.NORTH);
+        panel.add(combo, java.awt.BorderLayout.CENTER);
+        int r = javax.swing.JOptionPane.showConfirmDialog(prodComDialog, panel, "Falta el proveedor",
+                javax.swing.JOptionPane.OK_CANCEL_OPTION, javax.swing.JOptionPane.WARNING_MESSAGE);
+        if (r != javax.swing.JOptionPane.OK_OPTION || combo.getSelectedIndex() < 0) return -1;
+        return ids.get(combo.getSelectedIndex());
     }
 
     private void construirSelectorFecha() {
@@ -1145,6 +1272,10 @@ public class ComprasP extends javax.swing.JPanel {
 
     private void agreCompraActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_agreCompraActionPerformed
         if (capturaEnProceso()) return;
+        idCabeceraEditar = null;
+        cabeceraEsBorrador = false;
+        comDialog.setTitle("Compras");
+        hechoB1.setText("Continuar");
         cargarProveedores();
         folioF.setText(""); origenF.setText(""); rasF.setText(""); valRfc.setText("");
         fechaFacturaSel = java.time.LocalDate.now();   // por defecto, hoy
@@ -1227,19 +1358,28 @@ public class ComprasP extends javax.swing.JPanel {
     }
 
     private void hechoB1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_hechoB1ActionPerformed
-        int idProvSeleccionado = -1;
-        int idx = proveedorCombo.getSelectedIndex();
-        if (idx > 0 && idx <= proveedorIds.size()) idProvSeleccionado = proveedorIds.get(idx - 1);
-
-        String folio = folioF.getText().trim();
-        if (idProvSeleccionado > 0 && !folio.isEmpty() && conect.folioYaRegistrado(idProvSeleccionado, folio)) {
-            int r = Mise.JOptionYesNo("Esta factura (folio " + folio + ") ya fue registrada para este proveedor.\n¿Registrarla de todos modos?", "Folio duplicado");
-            if (r != 0) return;
+        int idProvSeleccionado = proveedorSeleccionado();
+        if (idProvSeleccionado <= 0) {
+            Mise.JOption("Seleccione el proveedor de la factura.\nSi es nuevo, regístrelo con el botón junto a la lista.",
+                "Falta el proveedor", javax.swing.JOptionPane.WARNING_MESSAGE);
+            proveedorCombo.requestFocus();
+            return;
         }
 
+        String folio = folioF.getText().trim();
         String fechaSql = "";
         if (fechaFacturaSel != null) {
             fechaSql = fechaFacturaSel.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        }
+
+        if (idCabeceraEditar != null) {
+            guardarCambiosCabecera(idProvSeleccionado, folio, fechaSql);
+            return;
+        }
+
+        if (!folio.isEmpty() && conect.folioYaRegistrado(idProvSeleccionado, folio)) {
+            int r = Mise.JOptionYesNo("Esta factura (folio " + folio + ") ya fue registrada para este proveedor.\n¿Registrarla de todos modos?", "Folio duplicado");
+            if (r != 0) return;
         }
 
         // No se escribe nada en la BD todavía: el encabezado queda en memoria y los
@@ -1537,6 +1677,12 @@ public class ComprasP extends javax.swing.JPanel {
                     + ") NO cuadra con el de la factura ($" + String.format(java.util.Locale.US,"%.2f",totalFact) + ").\n"
                     + "¿Seguro que desea continuar? Su factura no cuadra.", "La factura no cuadra");
                 if (r != 0) return;
+            }
+            // El proveedor es obligatorio. Un borrador antiguo pudo quedar sin él: se pide aquí.
+            if (headIdProveedor <= 0) {
+                int idProv = pedirProveedor();
+                if (idProv <= 0) return;
+                headIdProveedor = idProv;
             }
             // Única escritura a inventario: todo el carrito se guarda en una sola transacción
             // y, si venía de un borrador, se elimina dentro de la misma transacción.
@@ -1847,7 +1993,7 @@ public class ComprasP extends javax.swing.JPanel {
     public void cargarProveedores(){
         proveedorIds.clear();
         proveedorCombo.removeAllItems();
-        proveedorCombo.addItem("-- Sin proveedor --");
+        proveedorCombo.addItem("-- Seleccione un proveedor --");
         java.sql.ResultSet rs = conect.obtenerProveedores();
         if(rs != null){
             try{

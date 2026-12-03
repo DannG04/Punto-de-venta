@@ -136,6 +136,16 @@ public class ConexionBD extends BaseDAO {
 
     public void eliminarBorrador(int idBorrador) { compras.eliminarBorrador(idBorrador); }
 
+    public String[] obtenerCabeceraCompra(String idCompra) { return compras.obtenerCabeceraCompra(idCompra); }
+
+    public boolean actualizarCabeceraCompra(String idCompra, int idProveedor, String folio, String fechaSql, String origen, String descripcion) {
+        return compras.actualizarCabeceraCompra(idCompra, idProveedor, folio, fechaSql, origen, descripcion);
+    }
+
+    public boolean actualizarCabeceraBorrador(int idBorrador, int idProveedor, String folio, String fechaSql, String origen, String descripcion) {
+        return compras.actualizarCabeceraBorrador(idBorrador, idProveedor, folio, fechaSql, origen, descripcion);
+    }
+
     // FUNCIONES DE LA TABLA CLIENTE
     public boolean insertarCliente(String[] campos) { return clientes.insertarCliente(campos); }
 
@@ -194,6 +204,8 @@ public class ConexionBD extends BaseDAO {
     public ResultSet obtenerProveedores() { return proveedores.obtenerProveedores(); }
 
     public boolean folioYaRegistrado(int idProveedor, String folio) { return compras.folioYaRegistrado(idProveedor, folio); }
+
+    public boolean folioYaRegistrado(int idProveedor, String folio, String idCompraExcluir) { return compras.folioYaRegistrado(idProveedor, folio, idCompraExcluir); }
 
     public void actualizarTotalesCompra(String idCompra, double subtotal, double iva, double total) { compras.actualizarTotalesCompra(idCompra, subtotal, iva, total); }
 
