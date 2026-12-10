@@ -1431,7 +1431,7 @@ public class VentasP extends javax.swing.JPanel {
         TicketData datosTicket = conect.obtenerDatosVenta(idTemV);
         datosTicket.recibido = r.recibido;
         datosTicket.cambio = r.cambio;
-        TicketDialog ticket = new TicketDialog(datosTicket, conect);
+        TicketDialog ticket = new TicketDialog(datosTicket);
         ticket.activarTeclasRapidas();
         ticket.setVisible(true);
         if (alCambiarStock != null) alCambiarStock.run();

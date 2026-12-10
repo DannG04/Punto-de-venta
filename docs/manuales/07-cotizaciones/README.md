@@ -39,7 +39,7 @@ En la parte de abajo está la lista de cotizaciones guardadas:
 2. **Lista:** folio, fecha, cliente, total, estatus y vigencia.
 3. **Convertir a Venta.**
 4. **Cancelar Cot.**
-5. **Imprimir:** imprime la cotización en la impresora de tickets para entregársela al cliente.
+5. **Imprimir:** muestra la cotización como ticket; desde ahí se imprime en la impresora de tickets o se guarda como imagen para enviársela al cliente.
 6. **Ver detalle:** muestra los productos de la cotización.
 
 ## Hacer una cotización

@@ -308,6 +308,8 @@ public class ConexionBD extends BaseDAO {
 
     public ResultSet obtenerCotizacionHeader(String idCoti) { return cotizaciones.obtenerCotizacionHeader(idCoti); }
 
+    public TicketData obtenerDatosCotizacion(String idCoti) { return cotizaciones.obtenerDatosCotizacion(idCoti); }
+
     public String convertirCotizacionAVenta(String idCoti, String formaPago) { return cotizaciones.convertirCotizacionAVenta(idCoti, formaPago); }
 
     public void cancelarCotizacion(String idCoti) { cotizaciones.cancelarCotizacion(idCoti); }

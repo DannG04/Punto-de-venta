@@ -132,6 +132,15 @@ public class EmpresaP extends javax.swing.JPanel {
         btnCancelar.setIcon(SvgIcon.load("/icons/cancelar.svg", SvgIcon.MEDIUM));
         btnCancelar.setPreferredSize(new java.awt.Dimension(160, 35));
 
+        // La impresora es de esta computadora (ticket.properties), no de la empresa: se guarda aparte
+        JButton btnImpresora = new JButton("Impresora de tickets");
+        btnImpresora.setFont(new Font("Noto Serif", Font.BOLD, 15));
+        btnImpresora.setBackground(new Color(153, 204, 255));
+        btnImpresora.setIcon(SvgIcon.load("/icons/imprimir.svg", SvgIcon.MEDIUM));
+        btnImpresora.addActionListener(e ->
+                new ConfigImpresoraDialog(SwingUtilities.getWindowAncestor(this)).setVisible(true));
+
+        btnPanel.add(btnImpresora);
         btnPanel.add(btnCancelar);
         btnPanel.add(btnGuardar);
         add(btnPanel, BorderLayout.SOUTH);

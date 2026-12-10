@@ -68,7 +68,7 @@ Pulsa **Registrar**. En la ventana:
 5. **Registrar:** guarda el apartado.
 6. **Volver:** regresa a la lista de productos.
 
-Al registrar se muestra el **comprobante de apartado**. Imprímelo y entrégaselo al cliente: tiene el folio, la fecha límite y lo que resta por pagar.
+Al registrar se muestra el **comprobante de apartado**. Imprímelo (o guárdalo como imagen con **Guardar imagen**) y entrégaselo al cliente: tiene el folio, la fecha límite y lo que resta por pagar.
 
 ![Comprobante de apartado](img/05_ticket_apartado.png)
 

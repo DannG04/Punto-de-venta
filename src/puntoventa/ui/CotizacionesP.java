@@ -627,7 +627,7 @@ public class CotizacionesP extends javax.swing.JPanel {
             return;
         }
         String idCoti = "" + modeloCotizaciones.getValueAt(row, 0);
-        GenTicket.generarTicketCotizacion(idCoti);
+        new TicketDialog(conect.obtenerDatosCotizacion(idCoti)).setVisible(true);
     }
 
     private void verDetalle() {

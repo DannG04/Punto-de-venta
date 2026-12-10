@@ -20,7 +20,7 @@ public class TeclasTicketPrueba {
             puntoventa.report.TicketData d = new puntoventa.report.TicketData();
             d.tipo = puntoventa.report.TipoTicket.VENTA;
             d.idTransaccion = "VPRUEBA";
-            TicketDialog t = new TicketDialog(d, null);
+            TicketDialog t = new TicketDialog(d);
             t.activarTeclasRapidas();
             KeyStroke enter = KeyStroke.getKeyStroke("ENTER");
             for (java.awt.Component c : todos(t.getContentPane())) {

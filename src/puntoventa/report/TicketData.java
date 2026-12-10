@@ -30,4 +30,7 @@ public class TicketData {
     public double cantidadDada = 0;
     public double cantidadFaltante = 0;
     public String fechaLimite = "";
+    // Solo COTIZACION
+    public String vigencia = "";
+    public String notas = "";
 }
