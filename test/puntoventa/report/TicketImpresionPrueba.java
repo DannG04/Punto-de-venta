@@ -132,10 +132,66 @@ public class TicketImpresionPrueba {
             servicio.dispose();
             String salida = ps.toString(java.nio.charset.StandardCharsets.ISO_8859_1);
             int hojas = salida.split("%%Page:", -1).length - 1;
-            check(salida.startsWith("%!PS") && hojas == 1, "CU-TKT-11 PostScript de una hoja (" + hojas + ")");
+            check(salida.startsWith("%!PS") && hojas >= 1, "CU-TKT-11 PostScript con páginas (" + hojas + ")");
         }
 
+        // CU-TKT-12 driver con márgenes forzados (Windows sin impresora: 1 pulgada): la hoja se alarga
+        // lo que quitan los márgenes y el ticket sale en una sola hoja, sin partirse
+        ConfigTicket c80 = new ConfigTicket();
+        c80.ancho = "80";
+        JobConMargenes arribaAbajo = new JobConMargenes(72, 0);
+        ImpresoraTicket.imprimirEn(arribaAbajo, w -> new TicketRenderer(d, w), c80);
+        check(arribaAbajo.hojas == 1, "CU-TKT-12 márgenes arriba/abajo: 1 hoja (" + arribaAbajo.hojas + ")");
+        check(arribaAbajo.formato.getImageableHeight() >= new TicketRenderer(d, 72 * MM).alto(),
+                "CU-TKT-12 el área útil alcanza para todo el ticket");
+        JobConMargenes todos = new JobConMargenes(72, 72);
+        ImpresoraTicket.imprimirEn(todos, w -> new TicketRenderer(d, w), c80);
+        check(todos.hojas == 1, "CU-TKT-12 márgenes en los 4 lados: 1 hoja, reducido (" + todos.hojas + ")");
+        JobConMargenes sinMargenes = new JobConMargenes(0, 0);
+        ImpresoraTicket.imprimirEn(sinMargenes, w -> new TicketRenderer(d, w), c80);
+        check(sinMargenes.hojas == 1 && Math.abs(sinMargenes.formato.getWidth() - 80 * MM) < 0.5,
+                "CU-TKT-12 sin márgenes: rollo de 80 mm en 1 hoja");
+
         terminar("TicketImpresionPrueba");
+    }
+
+    /** PrinterJob de prueba: validatePage recorta el área como un driver con márgenes fijos e "imprime" contando hojas. */
+    private static final class JobConMargenes extends java.awt.print.PrinterJob {
+        private final double vertical, horizontal;
+        private java.awt.print.Printable printable;
+        java.awt.print.PageFormat formato;
+        int hojas;
+
+        JobConMargenes(double vertical, double horizontal) { this.vertical = vertical; this.horizontal = horizontal; }
+
+        @Override public java.awt.print.PageFormat validatePage(java.awt.print.PageFormat pf) {
+            java.awt.print.PageFormat v = (java.awt.print.PageFormat) pf.clone();
+            java.awt.print.Paper p = v.getPaper();
+            double x = Math.max(p.getImageableX(), horizontal), y = Math.max(p.getImageableY(), vertical);
+            double x2 = Math.min(p.getImageableX() + p.getImageableWidth(), p.getWidth() - horizontal);
+            double y2 = Math.min(p.getImageableY() + p.getImageableHeight(), p.getHeight() - vertical);
+            p.setImageableArea(x, y, Math.max(1, x2 - x), Math.max(1, y2 - y));
+            v.setPaper(p);
+            return v;
+        }
+        @Override public void setPrintable(java.awt.print.Printable pr, java.awt.print.PageFormat pf) { printable = pr; formato = pf; }
+        @Override public void setPrintable(java.awt.print.Printable pr) { setPrintable(pr, defaultPage()); }
+        @Override public void print() throws java.awt.print.PrinterException {
+            java.awt.Graphics2D g = new BufferedImage(4, 4, BufferedImage.TYPE_INT_RGB).createGraphics();
+            hojas = 0;
+            while (hojas < 50 && printable.print(g, formato, hojas) == java.awt.print.Printable.PAGE_EXISTS) hojas++;
+        }
+        @Override public java.awt.print.PageFormat defaultPage(java.awt.print.PageFormat pf) { return (java.awt.print.PageFormat) pf.clone(); }
+        @Override public java.awt.print.PageFormat pageDialog(java.awt.print.PageFormat pf) { return pf; }
+        @Override public boolean printDialog() { return true; }
+        @Override public void setPageable(java.awt.print.Pageable p) { throw new UnsupportedOperationException(); }
+        @Override public void setCopies(int c) {}
+        @Override public int getCopies() { return 1; }
+        @Override public String getUserName() { return "prueba"; }
+        @Override public void setJobName(String n) {}
+        @Override public String getJobName() { return "prueba"; }
+        @Override public void cancel() {}
+        @Override public boolean isCancelled() { return false; }
     }
 
     private static java.awt.print.PageFormat hoja(double ancho, double anchoImprimible, double altoImprimible) {

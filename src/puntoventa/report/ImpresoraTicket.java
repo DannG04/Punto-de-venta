@@ -192,15 +192,30 @@ public final class ImpresoraTicket {
     }
 
     /** Papel del ancho del rollo y tan largo como el ticket, para que no avance papel de más. */
-    private static PageFormat formato(PrinterJob job, double papel, double imprimible, double altoTicket) {
-        Paper p = new Paper();
+    static PageFormat formato(PrinterJob job, double papel, double imprimible, double altoTicket) {
         double ancho = Math.max(papel, imprimible);
-        p.setSize(ancho, altoTicket + MARGEN_SUP + MARGEN_INF);
-        p.setImageableArea((ancho - imprimible) / 2, MARGEN_SUP, imprimible, altoTicket + MARGEN_INF);
+        double necesario = altoTicket + MARGEN_INF;
+        PageFormat pf = job.validatePage(hoja(job, ancho, imprimible, MARGEN_SUP, necesario));
+        // Si el driver impone márgenes arriba/abajo (en Windows sin impresora, una pulgada) el área
+        // útil queda más corta que el ticket y se partiría en hojas: se alarga la hoja lo que quitó
+        double faltante = necesario - pf.getImageableHeight();
+        if (faltante > 0.5) {
+            double arriba = Math.max(MARGEN_SUP, pf.getImageableY());
+            double abajo = Math.max(0, pf.getHeight() - pf.getImageableY() - pf.getImageableHeight());
+            PageFormat mas = job.validatePage(hoja(job, ancho, imprimible, arriba, necesario + abajo));
+            if (mas.getImageableHeight() > pf.getImageableHeight()) pf = mas;
+        }
+        return pf;
+    }
+
+    private static PageFormat hoja(PrinterJob job, double ancho, double imprimible, double arriba, double altoUtil) {
+        Paper p = new Paper();
+        p.setSize(ancho, arriba + altoUtil);
+        p.setImageableArea((ancho - imprimible) / 2, arriba, imprimible, altoUtil);
         PageFormat pf = job.defaultPage();
         pf.setOrientation(PageFormat.PORTRAIT);
         pf.setPaper(p);
-        return job.validatePage(pf);
+        return pf;
     }
 
     /**
