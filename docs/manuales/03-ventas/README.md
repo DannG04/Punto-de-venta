@@ -152,11 +152,13 @@ Si un producto no tiene precio en la lista elegida, el sistema avisa y usa el pr
    - **Otra forma de pago:** pulsa F2 (Transferencia), F3 (Tarjeta) o F4 (Otro). F1 regresa a Efectivo.
 
    Si lo recibido es menor que el total, el aviso aparece en rojo dentro de la ventana y no se registra la venta. **Esc** regresa al carrito sin perder nada.
-4. Aparece el **ticket**. Pulsa **Imprimir** (o Enter) para entregarlo al cliente, o **Cerrar** (o Esc).
+4. Aparece el **ticket**. Pulsa **Imprimir** (o Enter) para entregarlo al cliente, **Guardar imagen** para guardarlo como archivo PNG en la computadora, o **Cerrar** (o Esc). Cerrar no imprime.
 
 ![Ticket de venta](img/12_ticket.png)
 
 El carrito queda vacío y el cursor regresa a **Código**, listo para el siguiente cliente.
+
+Lo que ves en la ventana del ticket es exactamente lo que sale en la impresora. La impresora y el ancho del papel se eligen en **Administración > Empresa > Impresora de tickets** (ver el manual de Empresa).
 
 Para que un Enter de más no cobre ni imprima por accidente, la ventana de cobro y el ticket no aceptan Enter hasta que sueltas la tecla con la que los abriste.
 

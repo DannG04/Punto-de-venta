@@ -745,7 +745,7 @@ public class ApartadosP extends javax.swing.JPanel {
                     guardarApDialog.setVisible(false);
                     mostrarTablaAp("");
                     TicketData datosAp = conect.obtenerDatosApartado(id_apartado, TipoTicket.APARTADO_NUEVO);
-                    new TicketDialog(datosAp, conect).setVisible(true);
+                    new TicketDialog(datosAp).setVisible(true);
                 }
             } else{
                 Mise.JOption("El pago debe ser mayor o igual a la cantidad mínima a pagar", "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
@@ -762,7 +762,7 @@ public class ApartadosP extends javax.swing.JPanel {
                 conect.entregarApartado(idApF.getText());
                 mostrarTablaAp("");
                 TicketData datosAp = conect.obtenerDatosApartado(idApF.getText(), TipoTicket.APARTADO_SALDO);
-                new TicketDialog(datosAp, conect).setVisible(true);
+                new TicketDialog(datosAp).setVisible(true);
                 saldarDialog.setVisible(false);
                 mostrarTablaAp("");
             } else{

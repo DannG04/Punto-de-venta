@@ -1,6 +1,7 @@
 package puntoventa.db;
 
 import puntoventa.util.*;
+import puntoventa.report.TicketData;
 
 import java.sql.*;
 
@@ -13,6 +14,23 @@ public class EmpresaDAO extends BaseDAO {
 
     public ResultSet obtenerEmpresa() {
         return query("SELECT * FROM empresa WHERE id = 1");
+    }
+
+    /** Llena nombre, teléfono, dirección, mensaje y logo de la empresa en el ticket. */
+    public void cargarEncabezadoTicket(TicketData datos) {
+        try {
+            ResultSet emp = obtenerEmpresa();
+            if (emp != null && emp.next()) {
+                datos.empresaNombre  = nvl(emp.getString("nombre"));
+                datos.empresaTel     = nvl(emp.getString("telefono"));
+                String dir    = nvl(emp.getString("direccion"));
+                String ciudad = nvl(emp.getString("ciudad"));
+                datos.empresaDireccion = dir.isEmpty() ? ciudad
+                                       : (ciudad.isEmpty() ? dir : dir + ", " + ciudad);
+                datos.empresaMensaje = nvl(emp.getString("mensaje_ticket"));
+                datos.logoRuta       = nvl(emp.getString("logo_ruta"));
+            }
+        } catch (Exception e) { GestorErrores.registrar(e); }
     }
 
     public boolean actualizarEmpresa(String nombre, String razonSocial, String rfc,
