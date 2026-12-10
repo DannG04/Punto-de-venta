@@ -22,20 +22,7 @@ public class VentaDAO extends BaseDAO {
         TicketData datos = new TicketData();
         datos.tipo = TipoTicket.VENTA;
         datos.idTransaccion = idVenta;
-        try {
-            ResultSet emp = empresa.obtenerEmpresa();
-            if (emp != null && emp.next()) {
-                datos.empresaNombre  = nvl(emp.getString("nombre"));
-                datos.empresaTel     = nvl(emp.getString("telefono"));
-                String dir    = nvl(emp.getString("direccion"));
-                String ciudad = nvl(emp.getString("ciudad"));
-                datos.empresaDireccion = dir.isEmpty() ? ciudad
-                                       : (ciudad.isEmpty() ? dir : dir + ", " + ciudad);
-                datos.empresaMensaje = nvl(emp.getString("mensaje_ticket"));
-                String logo = emp.getString("logo_ruta");
-                datos.logoRuta = logo == null ? "" : logo;
-            }
-        } catch (Exception e) { GestorErrores.registrar(e); }
+        empresa.cargarEncabezadoTicket(datos);
         try {
             ResultSet v = obtenerEncabezadoVentaTicket(idVenta);
             if (v != null && v.next()) {

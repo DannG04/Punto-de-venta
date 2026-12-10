@@ -159,6 +159,14 @@ public class ComprasCotizacionesPruebaBD {
         check(entero("SELECT count(*) FROM cotizacion_temp") == 0, "CU-COT-03 carrito de cotización vacío");
         check(VentasPruebaBD.cuenta(co.obtenerCotizaciones("Pendiente")) >= 1, "CU-COT-03 listado filtrado por estatus");
 
+        // CU-COT-09 datos del ticket de la cotización (vista previa, imagen e impresión)
+        puntoventa.report.TicketData tc = co.obtenerDatosCotizacion(id);
+        check(tc.tipo == puntoventa.report.TipoTicket.COTIZACION && tc.productos.size() == 2, "CU-COT-09 tipo y 2 productos");
+        check(Math.abs(tc.total - 492) < 0.01 && Math.abs(tc.subtotal - 492) < 0.01, "CU-COT-09 total con descuento: " + tc.total);
+        check("31/12/2026".equals(tc.vigencia) && "nota".equals(tc.notas), "CU-COT-09 vigencia y notas");
+        check(!tc.fecha.isEmpty() && !tc.vendedor.isEmpty() && !tc.clienteNombre.isEmpty(), "CU-COT-09 fecha, vendedor y cliente");
+        check(!tc.empresaMensaje.isEmpty(), "CU-COT-09 mensaje al pie (el de la empresa o el de cotización)");
+
         // CU-COT-04 convertir con una venta en curso en Ventas: se bloquea sin perder el carrito
         String pv = producto("COT", 5, 1.0, 1.0);
         v.insertarVentaTemp(new String[]{pv, "1"}, true);

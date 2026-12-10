@@ -1,6 +1,8 @@
 package puntoventa.db;
 
 import puntoventa.util.*;
+import puntoventa.report.TicketData;
+import puntoventa.report.TipoTicket;
 
 import java.sql.*;
 
@@ -16,6 +18,50 @@ import java.sql.*;
 public class CotizacionDAO extends BaseDAO {
 
     private final VentaDAO ventas = new VentaDAO();
+    private final EmpresaDAO empresa = new EmpresaDAO();
+
+    public TicketData obtenerDatosCotizacion(String idCoti) {
+        TicketData datos = new TicketData();
+        datos.tipo = TipoTicket.COTIZACION;
+        datos.idTransaccion = idCoti;
+        empresa.cargarEncabezadoTicket(datos);
+        if (datos.empresaMensaje.isEmpty()) datos.empresaMensaje = "Cotización sin compromiso de precio.";
+        try {
+            ResultSet c = consultar(
+                "SELECT TO_CHAR(c.fecha_cotizacion,'DD/MM/YYYY HH24:MI') AS fecha, " +
+                "COALESCE(cl.nombre,'Público general') AS cliente, c.total_cotizacion, " +
+                "COALESCE(TO_CHAR(c.fecha_vigencia,'DD/MM/YYYY'),'') AS vigencia, " +
+                "COALESCE(c.notas,'') AS notas, COALESCE(e.nombre,'') AS empleado " +
+                "FROM cotizacion c LEFT JOIN cliente cl ON c.id_cliente = cl.id_cliente " +
+                "LEFT JOIN empleado e ON c.id_empleado = e.id_empleado " +
+                "WHERE c.id_cotizacion = ?", idCoti);
+            if (c != null && c.next()) {
+                datos.fecha         = nvl(c.getString("fecha"));
+                datos.clienteNombre = nvl(c.getString("cliente"));
+                datos.vendedor      = nvl(c.getString("empleado"));
+                datos.total         = c.getDouble("total_cotizacion");
+                datos.vigencia      = nvl(c.getString("vigencia"));
+                datos.notas         = nvl(c.getString("notas"));
+            }
+        } catch (Exception e) { GestorErrores.registrar(e); }
+        try {
+            ResultSet det = consultar(
+                "SELECT nombre_p, cantidad, precio_dado, precio_total FROM cotizacion_detalle " +
+                "WHERE id_cotizacion = ? ORDER BY id_cotizacion_detalle", idCoti);
+            int num = 1;
+            while (det != null && det.next()) {
+                datos.productos.add(new String[]{
+                    String.valueOf(num++),
+                    nvl(det.getString("nombre_p")),
+                    String.valueOf(det.getInt("cantidad")),
+                    "$" + String.format("%.2f", det.getDouble("precio_dado")),
+                    "$" + String.format("%.2f", det.getDouble("precio_total"))
+                });
+                datos.subtotal += det.getDouble("precio_total");
+            }
+        } catch (Exception e) { GestorErrores.registrar(e); }
+        return datos;
+    }
 
     public ResultSet buscarProductosCotizacion(String filtro) {
         ResultSet rs = null;

@@ -56,3 +56,6 @@ venv/
 *.tmp
 .~lock.*#
 desktop.ini
+
+# Impresora de tickets de cada computadora (Empresa > Impresora de tickets)
+/ticket.properties
